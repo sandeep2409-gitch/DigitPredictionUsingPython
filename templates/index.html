@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Handwriting Digit Recognition</title>
+    <meta name="description"
+        content="An interactive web application to draw handwritten digits and get real-time machine learning predictions using a Convolutional Neural Network (CNN) trained with TensorFlow.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <!-- CSS Link -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="app-container">
+        <!-- Header Section -->
+        <header class="app-header">
+
+            <h1 id="app-title">HANDWRITING DIGIT RECOGNITION</h1>
+            <p id="app-description" class="subtitle">Draw any digit (0-9) inside the glowing canvas below and watch the
+                TensorFlow CNN predict it in real-time with confidence scores.</p>
+        </header>
+
+        <!-- Main Layout -->
+        <main class="dashboard-grid">
+
+            <!-- Left Panel: Drawing Canvas -->
+            <section class="panel drawing-panel">
+                <div class="panel-header">
+                    <div class="status-indicator-dot dot-cyan"></div>
+                    <h2>Drawing Board</h2>
+                </div>
+                <div class="panel-body">
+                    <!-- Drawing Canvas Container -->
+                    <div class="canvas-wrapper" id="canvas-container-wrapper">
+                        <canvas id="drawing-canvas" width="320" height="320"></canvas>
+                        <div class="canvas-grid-overlay"></div>
+                    </div>
+
+                    <!-- Canvas Controls -->
+                    <div class="canvas-controls">
+                        <div class="control-row">
+                            <label for="brush-size">Brush Size</label>
+                            <div class="slider-wrapper">
+                                <input type="range" id="brush-size" min="10" max="30" value="18" step="1">
+                                <span id="brush-size-val" class="mono-badge">18px</span>
+                            </div>
+                        </div>
+
+                        <div class="button-group">
+                            <button id="btn-undo" class="btn btn-secondary" title="Undo last stroke">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                                    viewBox="0 0 16 16">
+                                    <path fill-rule="evenodd"
+                                        d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2z" />
+                                    <path
+                                        d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466" />
+                                </svg>
+                                Undo
+                            </button>
+                            <button id="btn-redo" class="btn btn-secondary" title="Redo stroke">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                                    viewBox="0 0 16 16">
+                                    <path fill-rule="evenodd"
+                                        d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 0 .908-.417A6 6 0 1 1 8 2z" />
+                                    <path
+                                        d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966a.25.25 0 0 1 0 .384l-2.36 1.966a.25.25 0 0 1-.41-.192" />
+                                </svg>
+                                Redo
+                            </button>
+                            <button id="btn-clear" class="btn btn-danger" title="Clear Canvas">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                                    viewBox="0 0 16 16">
+                                    <path
+                                        d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z" />
+                                    <path
+                                        d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z" />
+                                </svg>
+                                Clear
+                            </button>
+                        </div>
+
+                        <div class="control-row mode-selector">
+                            <label for="switch-autopredict">Real-time Predict</label>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="switch-autopredict" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <button id="btn-predict" class="btn btn-primary btn-block hide-when-auto"
+                            style="display: none;">
+                            Inference Run
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Inference Results -->
+            <section class="results-container-grid">
+
+                <!-- Model Status Subpanel -->
+
+                <!-- Core Prediction Result Subpanel -->
+                <div class="panel prediction-panel">
+                    <div class="panel-header">
+                        <div class="status-indicator-dot dot-green"></div>
+                        <h2>Output Decision</h2>
+                    </div>
+                    <div class="panel-body prediction-flex">
+                        <div class="prediction-main">
+                            <div class="prediction-box">
+                                <span id="prediction-digit">-</span>
+                                <div class="scanner-line"></div>
+                            </div>
+                            <div class="prediction-confidence">
+                                <span class="label">Confidence</span>
+                                <span id="prediction-score" class="mono-badge">-</span>
+                            </div>
+                        </div>
+
+                        <div class="preview-box">
+                            <span class="label">28x28 Neural Input</span>
+                            <div class="preview-img-container">
+                                <img id="preview-image"
+                                    src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                                    alt="ML Processed digit preview">
+                                <div class="empty-preview-text" id="preview-placeholder">No drawing</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Confidence Bars Subpanel -->
+
+
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer-bar">
+
+        </footer>
+    </div>
+
+    <!-- JS Scripts -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+
+</html>
